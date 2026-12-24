@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B6B4F" />
+  <title>KHABAR MEAL</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
+</head>
+<body>
+  <!-- Member Password Login Gate -->
+  <div id="memberLoginScreen" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark brand-mark-lg">KM</div>
+        <div>
+          <h1 id="loginMessName">KHABAR MEAL</h1>
+          <span>Meal & Bazar Hisab</span>
+        </div>
+      </div>
+      <p class="auth-desc">Sign in with your personal password to view and update monthly hisab.</p>
+      <form id="memberLoginForm" class="form-grid">
+        <div class="field">
+          <label for="memberPassInput">Password</label>
+          <div class="pass-wrap">
+            <input type="password" id="memberPassInput" placeholder="Enter password" autocomplete="current-password" required />
+            <button type="button" class="pass-toggle" id="toggleMemberPassBtn">Show</button>
+          </div>
+        </div>
+        <div id="memberLoginError" class="auth-err hidden"></div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">Sign In</button>
+      </form>
+      <div class="auth-foot">Forgot password? Contact your mess manager.</div>
+    </div>
+  </div>
+
+  <!-- Main Member App -->
+  <div class="app-shell hidden" id="memberAppShell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">KM</div>
+        <div class="brand-text">
+          <h1 id="sidebarMessName">KHABAR MEAL</h1>
+          <span>Monthly TK Hisab</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-btn active" data-tab="hisab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span>Hisab</span>
+        </button>
+        <button class="nav-btn" data-tab="meals">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Daily Meal</span>
+        </button>
+        <button class="nav-btn" data-tab="bazar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span>Bazar & Joma</span>
+        </button>
+        <button class="nav-btn" data-tab="stock">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          <span>Chal / Dal / Tel</span>
+          <span class="nav-badge hidden" id="sidebarStockBadge">!</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <button class="btn btn-primary btn-block" id="sidebarAddBazarBtn">+ Bazar Add</button>
+        <button class="btn btn-outline btn-block" id="sidebarAddDepositBtn">+ Joma Add</button>
+        <div class="user-row" id="sidebarUserRow"></div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left-mobile">
+          <div class="brand-mark">KM</div>
+          <div>
+            <div class="mobile-brand-name" id="mobileMessName">KHABAR MEAL</div>
+            <div class="mobile-brand-sub" id="mobileSubtitle">Hisab</div>
+          </div>
+        </div>
+
+        <div class="topbar-title-desktop">
+          <h2 id="desktopTitle">Monthly TK Hisab</h2>
+          <span id="desktopSub">Meal rate, bazar, joma o due balance</span>
+        </div>
+
+        <div class="topbar-right">
+          <div class="month-switcher">
+            <button class="icon-btn" id="prevMonthBtn" aria-label="Previous month">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button class="month-label" id="currentMonthLabel">Dec 2026</button>
+            <button class="icon-btn" id="nextMonthBtn" aria-label="Next month">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+          <button class="btn btn-xs btn-danger-outline mobile-only" id="mobileLogoutBtn">Logout</button>
+        </div>
+      </header>
+
+      <main class="content" id="mainContent"></main>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="bnav-btn active" data-tab="hisab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span>Hisab</span>
+      </button>
+      <button class="bnav-btn" data-tab="meals">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Meal</span>
+      </button>
+      <button class="bnav-btn" data-tab="bazar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span>Bazar</span>
+      </button>
+      <button class="bnav-btn" data-tab="stock">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        <span>Stock</span>
+        <span class="bnav-dot hidden" id="mobileStockDot"></span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal-card" id="modalCard"></div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="./shared.js?v=4"></script>
+  <script src="./app.js?v=4"></script>
+</body>
+</html>
