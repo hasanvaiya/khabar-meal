@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" fill="none">
+  <rect width="192" height="192" rx="44" fill="#0F6B4B"/>
+  <circle cx="96" cy="96" r="68" fill="#147F5A"/>
+  <!-- Steam lines -->
+  <path d="M74 68c0-9 7-10 7-19" stroke="#FCD34D" stroke-width="6" stroke-linecap="round"/>
+  <path d="M96 64c0-10 7-12 7-22" stroke="#FCD34D" stroke-width="6" stroke-linecap="round"/>
+  <path d="M118 68c0-9 7-10 7-19" stroke="#FCD34D" stroke-width="6" stroke-linecap="round"/>
+  <!-- Rice mound -->
+  <path d="M50 104c0-20 20.6-32 46-32s46 12 46 32H50z" fill="#FFFDF7"/>
+  <!-- Bowl -->
+  <path d="M38 104h116c-2 29-26 48-58 48s-56-19-58-48z" fill="#F59E0B"/>
+  <path d="M48 112h96c-3 18-20 30-48 30s-45-12-48-30z" fill="#D97706" opacity="0.35"/>
+  <!-- Base -->
+  <rect x="74" y="148" width="44" height="9" rx="4.5" fill="#FFFDF7"/>
+</svg>
