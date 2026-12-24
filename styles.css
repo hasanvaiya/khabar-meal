@@ -1131,6 +1131,10 @@ button, input, select, textarea {
   padding: 5px 4px calc(5px + env(safe-area-inset-bottom));
 }
 
+.bottom-nav-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .bnav-btn {
   border: none;
   background: transparent;
