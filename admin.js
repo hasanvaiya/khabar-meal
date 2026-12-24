@@ -336,7 +336,8 @@
                     <td><span class="badge ${m.active === false ? 'badge-due' : 'badge-plus'}">${m.active === false ? 'Blocked' : 'Active'}</span></td>
                     <td class="num">
                       <button class="btn btn-xs btn-ghost" data-edit-member="${esc(m.id)}">Edit</button>
-                      <button class="btn btn-xs ${m.active === false ? 'btn-outline' : 'btn-danger-outline'}" data-toggle-active="${esc(m.id)}">${m.active === false ? 'Enable' : 'Block'}</button>
+                      <button class="btn btn-xs btn-outline" data-toggle-active="${esc(m.id)}">${m.active === false ? 'Enable' : 'Block'}</button>
+                      <button class="btn btn-xs btn-danger-outline" data-remove-member="${esc(m.id)}">Remove</button>
                     </td>
                   </tr>
                 `;
@@ -488,6 +489,17 @@
         saveState(state);
         render();
         toast(m.active ? `${m.name} enabled` : `${m.name} blocked`);
+      };
+    });
+    document.querySelectorAll('[data-remove-member]').forEach((b) => {
+      b.onclick = () => {
+        const m = state.members.find((x) => x.id === b.dataset.removeMember);
+        if (!m || !confirm(`Remove "${m.name}" permanently from the member list?`)) return;
+        state.members = state.members.filter((x) => x.id !== m.id);
+        recordActivity(state, { area: 'member', action: 'delete', actorName: 'Admin', summary: `Removed member ${m.name}` });
+        saveState(state);
+        render();
+        toast(`${m.name} removed`);
       };
     });
 
