@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F172A" />
+  <title>Admin Panel — KHABAR MEAL</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
+</head>
+<body>
+  <!-- Separate Admin Login -->
+  <div id="adminLoginScreen" class="auth-screen auth-screen-admin hidden">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark brand-mark-lg" style="background:#0F172A;">AD</div>
+        <div>
+          <h1>Admin Panel</h1>
+          <span>KHABAR MEAL</span>
+        </div>
+      </div>
+      <p class="auth-desc">Manage members, passwords, login logs, edit audit trail, and mess settings.</p>
+      <form id="adminLoginForm" class="form-grid">
+        <div class="field">
+          <label for="adminPassInput">Admin Password</label>
+          <div class="pass-wrap">
+            <input type="password" id="adminPassInput" placeholder="Enter admin password" autocomplete="current-password" required />
+            <button type="button" class="pass-toggle" id="toggleAdminPassBtn">Show</button>
+          </div>
+        </div>
+        <div id="adminLoginError" class="auth-err hidden"></div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block" style="background:#0F172A;">Sign In</button>
+      </form>
+      <div class="auth-foot">Restricted URL. Not linked from the member page.</div>
+    </div>
+  </div>
+
+  <!-- Admin Shell -->
+  <div id="adminAppShell" class="app-shell hidden">
+    <aside class="sidebar sidebar-admin">
+      <div class="brand">
+        <div class="brand-mark brand-mark-dark">AD</div>
+        <div class="brand-text">
+          <h1>Admin Panel</h1>
+          <span>KHABAR MEAL</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-btn active" data-atab="overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Overview</span>
+        </button>
+        <button class="nav-btn" data-atab="members">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Members & Pass</span>
+        </button>
+        <button class="nav-btn" data-atab="logs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+          <span>Logs</span>
+        </button>
+        <button class="nav-btn" data-atab="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <a href="./index.html" class="btn btn-sm btn-dark-outline btn-block">Member Page</a>
+        <button class="btn btn-sm btn-danger-outline btn-block" id="adminLogoutBtn" style="background:transparent; border-color:rgba(248,113,113,0.4); color:#FCA5A5;">Logout</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left-mobile">
+          <div class="brand-mark" style="background:#0F172A;">AD</div>
+          <div>
+            <div class="mobile-brand-name">Admin Panel</div>
+            <div class="mobile-brand-sub" id="adminMobileSubtitle">Overview</div>
+          </div>
+        </div>
+
+        <div class="topbar-title-desktop">
+          <h2 id="adminPageTitle">Overview</h2>
+          <span id="adminPageSubtitle">Audit summary and member activity</span>
+        </div>
+
+        <div class="topbar-right">
+          <span class="badge badge-neutral">Administrator</span>
+          <button class="btn btn-xs btn-danger-outline mobile-only" id="adminLogoutBtnMobile">Logout</button>
+        </div>
+      </header>
+
+      <main class="content" id="adminMainContent"></main>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="bnav-btn active" data-atab="overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        <span>Overview</span>
+      </button>
+      <button class="bnav-btn" data-atab="members">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        <span>Members</span>
+      </button>
+      <button class="bnav-btn" data-atab="logs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+        <span>Logs</span>
+      </button>
+      <button class="bnav-btn" data-atab="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33"/></svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="modal-backdrop hidden" id="adminModalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal-card" id="adminModalCard"></div>
+  </div>
+
+  <div class="toast-container" id="adminToastContainer" aria-live="polite"></div>
+
+  <script src="./shared.js?v=4"></script>
+  <script src="./admin.js?v=4"></script>
+</body>
+</html>
