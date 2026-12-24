@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <!-- Member Password Login Gate -->
@@ -63,11 +63,6 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
           <span>Bazar & Joma</span>
         </button>
-        <button class="nav-btn" data-tab="stock">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
-          <span>Chal / Dal / Tel</span>
-          <span class="nav-badge hidden" id="sidebarStockBadge">!</span>
-        </button>
       </nav>
 
       <div class="sidebar-foot">
@@ -89,7 +84,7 @@
 
         <div class="topbar-title-desktop">
           <h2 id="desktopTitle">Monthly TK Hisab</h2>
-          <span id="desktopSub">Meal rate, bazar, joma o due balance</span>
+          <span id="desktopSub">Meal rate, bazar, joma, and due balance</span>
         </div>
 
         <div class="topbar-right">
@@ -109,7 +104,7 @@
       <main class="content" id="mainContent"></main>
     </div>
 
-    <nav class="bottom-nav">
+    <nav class="bottom-nav bottom-nav-3">
       <button class="bnav-btn active" data-tab="hisab">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
         <span>Hisab</span>
@@ -122,11 +117,6 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
         <span>Bazar</span>
       </button>
-      <button class="bnav-btn" data-tab="stock">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
-        <span>Stock</span>
-        <span class="bnav-dot hidden" id="mobileStockDot"></span>
-      </button>
     </nav>
   </div>
 
@@ -136,7 +126,7 @@
 
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="./shared.js?v=4"></script>
-  <script src="./app.js?v=4"></script>
+  <script src="./shared.js?v=5"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>
