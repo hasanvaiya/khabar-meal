@@ -2,9 +2,9 @@
 (function (global) {
   'use strict';
 
-  const STORAGE_KEY = 'khabar_meal_state_v2';
-  const MEMBER_SESSION_KEY = 'khabar_meal_member_session_v2';
-  const ADMIN_SESSION_KEY = 'khabar_meal_admin_session_v2';
+  const STORAGE_KEY = 'khabar_meal_state_v3';
+  const MEMBER_SESSION_KEY = 'khabar_meal_member_session_v3';
+  const ADMIN_SESSION_KEY = 'khabar_meal_admin_session_v3';
   const AVATAR_COLORS = ['#0B6B4F', '#1D4ED8', '#B45309', '#6D28D9', '#B91C1C', '#0E7490', '#3F6212', '#9D174D'];
   const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const DEFAULT_ADMIN_PASS = 'admin123';
@@ -89,7 +89,11 @@
       settings: {
         bazarReminderDays: 3
       },
-      members: [],
+      members: [
+        { id: 'm1', name: 'Hasan', color: AVATAR_COLORS[0], phone: '', password: '1111', active: true },
+        { id: 'm2', name: 'Asif', color: AVATAR_COLORS[1], phone: '', password: '2222', active: true },
+        { id: 'm3', name: 'Muqtadir', color: AVATAR_COLORS[2], phone: '', password: '3333', active: true }
+      ],
       loginLogs: [],
       activityLogs: [],
       months: {}
