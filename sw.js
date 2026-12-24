@@ -1,4 +1,4 @@
-const CACHE = 'khabar-meal-v4';
+const CACHE = 'khabar-meal-v5';
 const ASSETS = [
   './',
   './index.html',
