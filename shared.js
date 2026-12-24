@@ -1,13 +1,15 @@
-/* KHABAR MEAL — Shared State, Accounting & Audit Helpers (Clean, Fresh, Full Meals Only) */
+/* KHABAR MEAL — Shared Formatting, Accounting & Live Cloud API Helpers */
 (function (global) {
   'use strict';
 
-  const STORAGE_KEY = 'khabar_meal_state_v3';
-  const MEMBER_SESSION_KEY = 'khabar_meal_member_session_v3';
-  const ADMIN_SESSION_KEY = 'khabar_meal_admin_session_v3';
+  const API_URL = (typeof location !== 'undefined' && /khabar-meal(-[a-z0-9-]+)?\.vercel\.app$/i.test(location.hostname))
+    ? `${location.origin}/api/state`
+    : 'https://khabar-meal.vercel.app/api/state';
+
+  const MEMBER_SESSION_KEY = 'khabar_meal_member_live_v1';
+  const ADMIN_SESSION_KEY = 'khabar_meal_admin_live_v1';
   const AVATAR_COLORS = ['#0B6B4F', '#1D4ED8', '#B45309', '#6D28D9', '#B91C1C', '#0E7490', '#3F6212', '#9D174D'];
   const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const DEFAULT_ADMIN_PASS = 'admin123';
 
   const uid = (p = 'id') => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
   const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -80,203 +82,96 @@
     return String(Math.floor(100000 + Math.random() * 900000));
   }
 
-  function createEmptyState() {
-    return {
-      messName: 'KHABAR MEAL',
-      adminAuth: {
-        password: DEFAULT_ADMIN_PASS
-      },
-      settings: {
-        bazarReminderDays: 3
-      },
-      members: [
-        { id: 'm1', name: 'Hasan', color: AVATAR_COLORS[0], phone: '', password: '1111', active: true },
-        { id: 'm2', name: 'Asif', color: AVATAR_COLORS[1], phone: '', password: '2222', active: true },
-        { id: 'm3', name: 'Muqtadir', color: AVATAR_COLORS[2], phone: '', password: '3333', active: true }
-      ],
-      loginLogs: [],
-      activityLogs: [],
-      months: {}
-    };
-  }
-
-  function migrateState(s) {
-    if (!s || typeof s !== 'object') return createEmptyState();
-    if (!Array.isArray(s.members)) s.members = [];
-    if (!Array.isArray(s.loginLogs)) s.loginLogs = [];
-    if (!Array.isArray(s.activityLogs)) s.activityLogs = [];
-    if (!s.months || typeof s.months !== 'object') s.months = {};
-    if (!s.settings) s.settings = { bazarReminderDays: 3 };
-    if (!s.adminAuth || !s.adminAuth.password) {
-      s.adminAuth = { password: DEFAULT_ADMIN_PASS };
+  async function apiGet({ scope = 'member', since = 0, adminPass = '' } = {}) {
+    const params = new URLSearchParams();
+    if (scope === 'admin') params.set('scope', 'admin');
+    if (since) params.set('since', String(since));
+    const url = `${API_URL}${params.toString() ? `?${params.toString()}` : ''}`;
+    const headers = {};
+    if (scope === 'admin' && adminPass) headers['x-km-admin-pass'] = adminPass;
+    const res = await fetch(url, { method: 'GET', headers, cache: 'no-store' });
+    const data = await res.json().catch(() => ({ ok: false, error: 'Invalid response' }));
+    if (!res.ok) {
+      const err = new Error(data.error || `HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
     }
-    // Strip removed stock fields if importing older backup
-    delete s.stockItems;
-    delete s.stockLogs;
-    delete s.isDemo;
-    delete s.demoDismissed;
-
-    // Normalize all meals to whole integers only (no 0.5 meals)
-    Object.values(s.months).forEach((md) => {
-      if (!md || typeof md !== 'object') return;
-      if (!md.meals || typeof md.meals !== 'object') md.meals = {};
-      if (!Array.isArray(md.bazars)) md.bazars = [];
-      if (!Array.isArray(md.deposits)) md.deposits = [];
-      Object.values(md.meals).forEach((dayObj) => {
-        if (!dayObj || typeof dayObj !== 'object') return;
-        Object.values(dayObj).forEach((slot) => {
-          if (!slot || typeof slot !== 'object') return;
-          slot.sokal = toWhole(slot.sokal);
-          slot.dupur = toWhole(slot.dupur);
-          slot.raat = toWhole(slot.raat);
-        });
-      });
-      md.bazars.forEach((b) => { delete b.stockLinks; });
-    });
-
-    const usedPasses = new Set();
-    s.members.forEach((m) => {
-      if (m.password && !usedPasses.has(String(m.password))) {
-        m.password = String(m.password);
-        usedPasses.add(m.password);
-      } else {
-        const pass = generatePassword(usedPasses);
-        m.password = pass;
-        usedPasses.add(pass);
-      }
-      if (m.active === undefined) m.active = true;
-    });
-
-    return s;
+    return data;
   }
 
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.members)) {
-          return migrateState(parsed);
-        }
-      }
-    } catch (e) {
-      console.warn('Could not read localStorage:', e);
+  async function apiPost(body, { memberPass = '', adminPass = '' } = {}) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (memberPass) headers['x-km-member-pass'] = memberPass;
+    if (adminPass) headers['x-km-admin-pass'] = adminPass;
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+      cache: 'no-store'
+    });
+    const data = await res.json().catch(() => ({ ok: false, error: 'Invalid response' }));
+    if (!res.ok) {
+      const err = new Error(data.error || `HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
     }
-    const fresh = createEmptyState();
-    saveState(fresh);
-    return fresh;
-  }
-
-  function saveState(s) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
-    } catch (e) {
-      console.warn('Could not save localStorage:', e);
-    }
-  }
-
-  function recordLogin(state, { type, memberId = null, actorName = 'Unknown', detail = '' }) {
-    if (!Array.isArray(state.loginLogs)) state.loginLogs = [];
-    state.loginLogs.unshift({
-      id: uid('ll'),
-      ts: new Date().toISOString(),
-      type,
-      memberId,
-      actorName,
-      detail
-    });
-    if (state.loginLogs.length > 500) state.loginLogs = state.loginLogs.slice(0, 500);
-  }
-
-  function recordActivity(state, { area, action, actorId = null, actorName = 'Unknown', summary }) {
-    if (!Array.isArray(state.activityLogs)) state.activityLogs = [];
-    state.activityLogs.unshift({
-      id: uid('al'),
-      ts: new Date().toISOString(),
-      area,
-      action,
-      actorId,
-      actorName,
-      summary
-    });
-    if (state.activityLogs.length > 800) state.activityLogs = state.activityLogs.slice(0, 800);
+    return data;
   }
 
   function getMemberSession() {
-    try {
-      const raw = sessionStorage.getItem(MEMBER_SESSION_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
+    try { const raw = sessionStorage.getItem(MEMBER_SESSION_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
   }
 
-  function setMemberSession(member) {
-    if (!member) {
-      sessionStorage.removeItem(MEMBER_SESSION_KEY);
-      return;
-    }
-    sessionStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify({
-      memberId: member.id,
-      name: member.name,
-      loginAt: new Date().toISOString()
-    }));
+  function setMemberSession(sess) {
+    if (!sess) { sessionStorage.removeItem(MEMBER_SESSION_KEY); return; }
+    sessionStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify(sess));
   }
 
-  function isAdminAuthed() {
-    return sessionStorage.getItem(ADMIN_SESSION_KEY) === '1';
+  function getAdminPass() {
+    return sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
   }
 
-  function setAdminAuthed(val) {
-    if (val) sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
-    else sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  function setAdminPass(pass) {
+    if (!pass) { sessionStorage.removeItem(ADMIN_SESSION_KEY); return; }
+    sessionStorage.setItem(ADMIN_SESSION_KEY, String(pass));
   }
 
   function getMonthData(state, mk) {
+    if (!state.months) state.months = {};
     if (!state.months[mk]) state.months[mk] = { meals: {}, bazars: [], deposits: [] };
     return state.months[mk];
   }
 
   function getMember(state, id) {
-    return state.members.find((m) => m.id === id) || { id, name: 'Unknown', color: '#64748B', active: false };
+    return (state.members || []).find((m) => m.id === id) || { id, name: 'Unknown', color: '#64748B', active: false };
   }
 
   function getActiveMembers(state) {
-    return state.members.filter((m) => m.active !== false);
+    return (state.members || []).filter((m) => m.active !== false);
   }
 
   function computeMonthSummary(state, mk) {
     const md = getMonthData(state, mk);
     const activeMembers = getActiveMembers(state);
     const memberIdsSet = new Set(activeMembers.map((m) => m.id));
-    Object.values(md.meals).forEach((dayObj) => Object.keys(dayObj).forEach((mid) => memberIdsSet.add(mid)));
-    md.bazars.forEach((b) => memberIdsSet.add(b.memberId));
-    md.deposits.forEach((d) => memberIdsSet.add(d.memberId));
+    Object.values(md.meals || {}).forEach((dayObj) => Object.keys(dayObj || {}).forEach((mid) => memberIdsSet.add(mid)));
+    (md.bazars || []).forEach((b) => memberIdsSet.add(b.memberId));
+    (md.deposits || []).forEach((d) => memberIdsSet.add(d.memberId));
 
-    const memberMeals = {};
-    const memberBazar = {};
-    const memberDeposit = {};
-    memberIdsSet.forEach((id) => {
-      memberMeals[id] = 0;
-      memberBazar[id] = 0;
-      memberDeposit[id] = 0;
-    });
+    const memberMeals = {}, memberBazar = {}, memberDeposit = {};
+    memberIdsSet.forEach((id) => { memberMeals[id] = 0; memberBazar[id] = 0; memberDeposit[id] = 0; });
 
     let totalMeals = 0;
-    Object.entries(md.meals).forEach(([ds, dayObj]) => {
+    Object.entries(md.meals || {}).forEach(([ds, dayObj]) => {
       if (!ds.startsWith(mk)) return;
-      Object.entries(dayObj).forEach(([mid, slot]) => {
-        const mSum = toWhole(slot.sokal) + toWhole(slot.dupur) + toWhole(slot.raat);
-        if (mSum > 0) {
-          memberMeals[mid] = (memberMeals[mid] || 0) + mSum;
-          totalMeals += mSum;
-        }
+      Object.entries(dayObj || {}).forEach(([mid, slot]) => {
+        const mSum = toWhole(slot?.sokal) + toWhole(slot?.dupur) + toWhole(slot?.raat);
+        if (mSum > 0) { memberMeals[mid] = (memberMeals[mid] || 0) + mSum; totalMeals += mSum; }
       });
     });
 
-    let totalBazar = 0;
-    let lastBazarDate = null;
-    md.bazars.forEach((b) => {
+    let totalBazar = 0, lastBazarDate = null;
+    (md.bazars || []).forEach((b) => {
       const amt = Number(b.amount) || 0;
       totalBazar += amt;
       memberBazar[b.memberId] = (memberBazar[b.memberId] || 0) + amt;
@@ -284,7 +179,7 @@
     });
 
     let totalDeposits = 0;
-    md.deposits.forEach((d) => {
+    (md.deposits || []).forEach((d) => {
       const amt = Number(d.amount) || 0;
       totalDeposits += amt;
       memberDeposit[d.memberId] = (memberDeposit[d.memberId] || 0) + amt;
@@ -312,68 +207,25 @@
     const totalDue = round2(rows.reduce((acc, r) => (r.balance < -0.5 ? acc + Math.abs(r.balance) : acc), 0));
     const dueCount = rows.filter((r) => r.balance < -0.5).length;
 
-    return {
-      monthKey: mk,
-      totalMeals,
-      totalBazar: round2(totalBazar),
-      totalDeposits: round2(totalDeposits),
-      mealRate,
-      rows,
-      totalDue,
-      dueCount,
-      lastBazarDate
-    };
+    return { monthKey: mk, totalMeals, totalBazar: round2(totalBazar), totalDeposits: round2(totalDeposits), mealRate, rows, totalDue, dueCount, lastBazarDate };
   }
 
   function downloadFile(filename, content, type) {
     const blob = new Blob([content], { type });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
     URL.revokeObjectURL(url);
   }
 
   global.KM = {
-    STORAGE_KEY,
-    AVATAR_COLORS,
-    MONTH_NAMES,
-    DEFAULT_ADMIN_PASS,
-    uid,
-    round2,
-    toWhole,
-    fmtMoney,
-    fmtRate,
-    fmtMeal,
-    esc,
-    pad2,
-    getTodayStr,
-    getCurrentMonthKey,
-    formatMonthLabel,
-    shiftMonth,
-    shiftDate,
-    formatShortDate,
-    formatDateTime,
-    daysInMonth,
-    clampDateToMonth,
-    generatePassword,
-    createEmptyState,
-    migrateState,
-    loadState,
-    saveState,
-    recordLogin,
-    recordActivity,
-    getMemberSession,
-    setMemberSession,
-    isAdminAuthed,
-    setAdminAuthed,
-    getMonthData,
-    getMember,
-    getActiveMembers,
-    computeMonthSummary,
-    downloadFile
+    API_URL, AVATAR_COLORS, MONTH_NAMES,
+    uid, round2, toWhole, fmtMoney, fmtRate, fmtMeal, esc, pad2,
+    getTodayStr, getCurrentMonthKey, formatMonthLabel, shiftMonth, shiftDate,
+    formatShortDate, formatDateTime, daysInMonth, clampDateToMonth, generatePassword,
+    apiGet, apiPost,
+    getMemberSession, setMemberSession, getAdminPass, setAdminPass,
+    getMonthData, getMember, getActiveMembers, computeMonthSummary, downloadFile
   };
 })(window);
