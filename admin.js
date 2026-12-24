@@ -1,4 +1,4 @@
-/* KHABAR MEAL — Clean Admin Panel */
+/* KHABAR MEAL — Clean Admin Panel (No Stock, No Demo Data) */
 (() => {
   'use strict';
 
@@ -9,14 +9,13 @@
     esc,
     fmtMoney,
     fmtRate,
-    fmtQty,
+    fmtMeal,
     getTodayStr,
     getCurrentMonthKey,
     formatMonthLabel,
     formatDateTime,
     generatePassword,
     createEmptyState,
-    createDemoState,
     loadState,
     saveState,
     recordLogin,
@@ -217,12 +216,10 @@
   function getCombinedLogs() {
     const out = [];
     (state.loginLogs || []).forEach((l) => out.push({
-      id: l.id, kind: 'login', ts: l.ts, type: l.type, actorName: l.actorName,
-      summary: l.detail || l.type
+      id: l.id, kind: 'login', ts: l.ts, type: l.type, actorName: l.actorName, summary: l.detail || l.type
     }));
     (state.activityLogs || []).forEach((a) => out.push({
-      id: a.id, kind: 'edit', ts: a.ts, area: a.area, action: a.action, actorName: a.actorName,
-      summary: a.summary
+      id: a.id, kind: 'edit', ts: a.ts, area: a.area, action: a.action, actorName: a.actorName, summary: a.summary
     }));
     out.sort((a, b) => (a.ts < b.ts ? 1 : -1));
     return out;
@@ -252,47 +249,22 @@
 
     return `
       <section class="kpi-row">
-        <div class="kpi">
-          <div class="kpi-label">Active Members</div>
-          <div class="kpi-value">${getActiveMembers(state).length}</div>
-          <div class="kpi-meta">${state.members.length} total accounts</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Today Logins</div>
-          <div class="kpi-value">${todayLogins}</div>
-          <div class="kpi-meta">${memberLogins.length} total</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Today Edits</div>
-          <div class="kpi-value">${todayEdits}</div>
-          <div class="kpi-meta">${(state.activityLogs || []).length} total</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Failed Logins</div>
-          <div class="kpi-value ${failedCount > 0 ? 'danger' : 'success'}">${failedCount}</div>
-          <div class="kpi-meta">Wrong password attempts</div>
-        </div>
+        <div class="kpi"><div class="kpi-label">Active Members</div><div class="kpi-value">${getActiveMembers(state).length}</div><div class="kpi-meta">${state.members.length} total accounts</div></div>
+        <div class="kpi"><div class="kpi-label">Today Logins</div><div class="kpi-value">${todayLogins}</div><div class="kpi-meta">${memberLogins.length} total</div></div>
+        <div class="kpi"><div class="kpi-label">Today Edits</div><div class="kpi-value">${todayEdits}</div><div class="kpi-meta">${(state.activityLogs || []).length} total</div></div>
+        <div class="kpi"><div class="kpi-label">Failed Logins</div><div class="kpi-value ${failedCount > 0 ? 'danger' : 'success'}">${failedCount}</div><div class="kpi-meta">Wrong password attempts</div></div>
       </section>
 
       <div class="two-col">
         <section class="card">
-          <div class="card-head">
-            <h3 class="card-title">Recent Edits</h3>
-            <button class="btn btn-xs btn-outline" data-goto-atab="logs">View All</button>
-          </div>
+          <div class="card-head"><h3 class="card-title">Recent Edits</h3><button class="btn btn-xs btn-outline" data-goto-atab="logs">View All</button></div>
           <div class="table-wrap">
             <table class="ledger-table">
               <tbody>
                 ${recentEdits.length ? recentEdits.map((a) => `
                   <tr>
-                    <td>
-                      <strong>${esc(a.actorName)}</strong>
-                      <div style="font-size:0.78rem; color:var(--text-secondary); margin-top:2px;">${esc(a.summary)}</div>
-                    </td>
-                    <td class="num">
-                      ${renderLogBadge({ ...a, kind: 'edit' })}
-                      <div style="font-size:0.71rem; color:var(--text-muted); margin-top:3px;">${esc(formatDateTime(a.ts))}</div>
-                    </td>
+                    <td><strong>${esc(a.actorName)}</strong><div style="font-size:0.78rem; color:var(--text-secondary); margin-top:2px;">${esc(a.summary)}</div></td>
+                    <td class="num">${renderLogBadge({ ...a, kind: 'edit' })}<div style="font-size:0.71rem; color:var(--text-muted); margin-top:3px;">${esc(formatDateTime(a.ts))}</div></td>
                   </tr>
                 `).join('') : `<tr><td class="empty-row">No edits yet.</td></tr>`}
               </tbody>
@@ -301,23 +273,14 @@
         </section>
 
         <section class="card">
-          <div class="card-head">
-            <h3 class="card-title">Recent Logins</h3>
-            <button class="btn btn-xs btn-outline" data-goto-atab="members">Passwords</button>
-          </div>
+          <div class="card-head"><h3 class="card-title">Recent Logins</h3><button class="btn btn-xs btn-outline" data-goto-atab="members">Passwords</button></div>
           <div class="table-wrap">
             <table class="ledger-table">
               <tbody>
                 ${recentLogins.length ? recentLogins.map((l) => `
                   <tr>
-                    <td>
-                      <strong>${esc(l.actorName)}</strong>
-                      <div style="font-size:0.78rem; color:var(--text-secondary); margin-top:2px;">${esc(l.detail || l.type)}</div>
-                    </td>
-                    <td class="num">
-                      ${renderLogBadge({ ...l, kind: 'login' })}
-                      <div style="font-size:0.71rem; color:var(--text-muted); margin-top:3px;">${esc(formatDateTime(l.ts))}</div>
-                    </td>
+                    <td><strong>${esc(l.actorName)}</strong><div style="font-size:0.78rem; color:var(--text-secondary); margin-top:2px;">${esc(l.detail || l.type)}</div></td>
+                    <td class="num">${renderLogBadge({ ...l, kind: 'login' })}<div style="font-size:0.71rem; color:var(--text-muted); margin-top:3px;">${esc(formatDateTime(l.ts))}</div></td>
                   </tr>
                 `).join('') : `<tr><td class="empty-row">No login records yet.</td></tr>`}
               </tbody>
@@ -331,7 +294,7 @@
         <span style="font-size:0.82rem; color:var(--text-secondary);" class="num">
           Meal Rate <strong>${fmtRate(summary.mealRate)}</strong> &nbsp;|&nbsp;
           Bazar <strong>${fmtMoney(summary.totalBazar)}</strong> &nbsp;|&nbsp;
-          Meals <strong>${fmtQty(summary.totalMeals)}</strong> &nbsp;|&nbsp;
+          Meals <strong>${fmtMeal(summary.totalMeals)}</strong> &nbsp;|&nbsp;
           Due <strong class="text-due">${fmtMoney(summary.totalDue)}</strong>
         </span>
       </section>
@@ -350,15 +313,7 @@
         </div>
         <div class="table-wrap">
           <table class="ledger-table">
-            <thead>
-              <tr>
-                <th>Member</th>
-                <th>Phone</th>
-                <th>Password</th>
-                <th>Status</th>
-                <th class="num">Actions</th>
-              </tr>
-            </thead>
+            <thead><tr><th>Member</th><th>Phone</th><th>Password</th><th>Status</th><th class="num">Actions</th></tr></thead>
             <tbody>
               ${state.members.length ? state.members.map((m) => {
                 const shown = ui.revealedIds.has(m.id);
@@ -385,7 +340,7 @@
                     </td>
                   </tr>
                 `;
-              }).join('') : `<tr><td colspan="5" class="empty-row">No members yet.</td></tr>`}
+              }).join('') : `<tr><td colspan="5" class="empty-row">No members yet. Click "+ Add Member" to add your first member and password.</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -434,14 +389,7 @@
 
         <div class="table-wrap">
           <table class="ledger-table">
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>Actor</th>
-                <th>Event</th>
-                <th>Details</th>
-              </tr>
-            </thead>
+            <thead><tr><th>Time</th><th>Actor</th><th>Event</th><th>Details</th></tr></thead>
             <tbody>
               ${filtered.length ? filtered.map((l) => `
                 <tr>
@@ -464,14 +412,8 @@
         <section class="card card-pad">
           <h3 class="card-title" style="margin-bottom:12px;">Admin Password</h3>
           <form id="adminPassChangeForm" class="form-grid">
-            <div class="field">
-              <label for="oldAdminPass">Current Password</label>
-              <input type="password" id="oldAdminPass" required />
-            </div>
-            <div class="field">
-              <label for="newAdminPass">New Password</label>
-              <input type="password" id="newAdminPass" minlength="4" required />
-            </div>
+            <div class="field"><label for="oldAdminPass">Current Password</label><input type="password" id="oldAdminPass" required /></div>
+            <div class="field"><label for="newAdminPass">New Password</label><input type="password" id="newAdminPass" minlength="4" required /></div>
             <div><button type="submit" class="btn btn-sm btn-primary">Update Password</button></div>
           </form>
         </section>
@@ -479,30 +421,23 @@
         <section class="card card-pad">
           <h3 class="card-title" style="margin-bottom:12px;">General Settings</h3>
           <form id="adminMessSettingsForm" class="form-grid">
-            <div class="field">
-              <label for="asMessName">Mess Name</label>
-              <input type="text" id="asMessName" value="${esc(state.messName || 'KHABAR MEAL')}" />
-            </div>
-            <div class="field">
-              <label for="asRemindDays">Bazar Reminder (days)</label>
-              <input type="number" id="asRemindDays" min="1" max="30" value="${esc(state.settings?.bazarReminderDays || 3)}" />
-            </div>
+            <div class="field"><label for="asMessName">Mess Name</label><input type="text" id="asMessName" value="${esc(state.messName || 'KHABAR MEAL')}" /></div>
+            <div class="field"><label for="asRemindDays">Bazar Reminder (days)</label><input type="number" id="asRemindDays" min="1" max="30" value="${esc(state.settings?.bazarReminderDays || 3)}" /></div>
             <div><button type="submit" class="btn btn-sm btn-primary">Save Settings</button></div>
           </form>
         </section>
       </div>
 
       <section class="card card-pad">
-        <h3 class="card-title" style="margin-bottom:4px;">Data Management</h3>
-        <p class="card-sub" style="margin-bottom:14px;">Backup, restore, or reset all monthly hisab, members, passwords, and logs.</p>
+        <h3 class="card-title" style="margin-bottom:4px;">Backup & Reset</h3>
+        <p class="card-sub" style="margin-bottom:14px;">Export, import, or reset all members, meals, bazar, joma, and logs.</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-sm btn-outline" id="adminExportJsonBtn">Export Backup (JSON)</button>
           <label class="btn btn-sm btn-outline" style="cursor:pointer;">
             Import Backup
             <input type="file" id="adminImportJsonInput" accept="application/json" style="display:none;" />
           </label>
-          <button class="btn btn-sm btn-ghost" id="adminLoadDemoBtn">Load Demo Data</button>
-          <button class="btn btn-sm btn-danger-outline" id="adminFreshStartBtn">Fresh Start (Reset)</button>
+          <button class="btn btn-sm btn-danger-outline" id="adminFreshStartBtn">Reset All Data</button>
         </div>
       </section>
     `;
@@ -541,9 +476,7 @@
         try {
           await navigator.clipboard.writeText(`${b.dataset.copyName} — Password: ${b.dataset.copyPass}`);
           toast('Password copied');
-        } catch {
-          toast(`Password: ${b.dataset.copyPass}`);
-        }
+        } catch { toast(`Password: ${b.dataset.copyPass}`); }
       };
     });
     document.querySelectorAll('[data-toggle-active]').forEach((b) => {
@@ -615,7 +548,7 @@
       r.onload = () => {
         try {
           const parsed = JSON.parse(String(r.result));
-          if (!parsed.members || !parsed.stockItems || !parsed.months) throw new Error('bad');
+          if (!parsed.members || !parsed.months) throw new Error('bad');
           state = window.KM.migrateState(parsed);
           recordActivity(state, { area: 'settings', action: 'edit', actorName: 'Admin', summary: 'Backup restored' });
           saveState(state);
@@ -625,26 +558,15 @@
       };
       r.readAsText(f);
     };
-    const demoBtn = document.getElementById('adminLoadDemoBtn');
-    if (demoBtn) demoBtn.onclick = () => {
-      if (!confirm('Replace current data with demo data?')) return;
-      const curAdminPass = state.adminAuth?.password;
-      state = createDemoState();
-      if (curAdminPass) state.adminAuth.password = curAdminPass;
-      saveState(state);
-      render();
-      toast('Demo data loaded');
-    };
     const resetBtn = document.getElementById('adminFreshStartBtn');
     if (resetBtn) resetBtn.onclick = () => {
-      if (!confirm('Reset all data and start fresh?')) return;
+      if (!confirm('Reset all data?')) return;
       const curAdminPass = state.adminAuth?.password;
       state = createEmptyState();
       if (curAdminPass) state.adminAuth.password = curAdminPass;
-      recordActivity(state, { area: 'settings', action: 'reset', actorName: 'Admin', summary: 'Full reset performed' });
       saveState(state);
       render();
-      toast('Reset complete');
+      toast('All data cleared');
     };
   }
 
