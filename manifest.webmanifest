@@ -1,7 +1,7 @@
 {
   "name": "KHABAR MEAL — Basar Meal Manager",
   "short_name": "KHABAR MEAL",
-  "description": "Basar o mess er daily meal, bazar, meal rate, due hisab ebong chal-dal-tel stock tracker.",
+  "description": "Clean monthly meal, bazar, meal rate, and member balance tracker.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#F5F7F2",
