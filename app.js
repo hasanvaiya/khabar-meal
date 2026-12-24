@@ -1,15 +1,15 @@
-/* KHABAR MEAL — Clean TK Hisab Member App */
+/* KHABAR MEAL — Clean TK Hisab Member App (Full Meals Only, No Stock, No Demo Data) */
 (() => {
   'use strict';
 
   const {
     STORAGE_KEY,
-    MONTH_NAMES,
     uid,
     round2,
+    toWhole,
     fmtMoney,
     fmtRate,
-    fmtQty,
+    fmtMeal,
     esc,
     pad2,
     getTodayStr,
@@ -29,17 +29,14 @@
     getMonthData,
     getMember,
     getActiveMembers,
-    getStockItem,
-    getStockStatus,
     computeMonthSummary,
     downloadFile
   } = window.KM;
 
   const PAGE_META = {
     hisab: { title: 'Monthly TK Hisab', sub: 'Meal rate, bazar, joma, and due balance' },
-    meals: { title: 'Daily Meal', sub: 'Add daily breakfast, lunch, and dinner counts' },
-    bazar: { title: 'Bazar & Joma', sub: 'Track expenses and cash deposits' },
-    stock: { title: 'Chal / Dal / Tel Stock', sub: 'Prices count in bazar; track remaining stock here' }
+    meals: { title: 'Daily Meal', sub: 'Full meals only (1, 2, 3...) for breakfast, lunch, and dinner' },
+    bazar: { title: 'Bazar & Joma', sub: 'Track expenses and cash deposits' }
   };
 
   let state = loadState();
@@ -56,10 +53,6 @@
   const appShell = document.getElementById('memberAppShell');
   const modalBackdrop = document.getElementById('modalBackdrop');
   const modalCard = document.getElementById('modalCard');
-
-  function shortStockName(name) {
-    return String(name || '').split('(')[0].trim();
-  }
 
   function getActor() {
     if (currentSession) {
@@ -122,13 +115,15 @@
     const entered = memberPassInput.value.trim();
     const errEl = document.getElementById('memberLoginError');
 
+    if (!state.members.length) {
+      errEl.textContent = 'No members configured yet. Contact your mess manager.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
     const matched = state.members.find((m) => String(m.password) === entered);
     if (!matched) {
-      recordLogin(state, {
-        type: 'login_failed',
-        actorName: 'Unknown',
-        detail: 'Wrong password attempt on member login'
-      });
+      recordLogin(state, { type: 'login_failed', actorName: 'Unknown', detail: 'Wrong password attempt on member login' });
       saveState(state);
       errEl.textContent = 'Password bhul hoyeche. Sothik password din.';
       errEl.classList.remove('hidden');
@@ -136,12 +131,7 @@
     }
 
     if (matched.active === false) {
-      recordLogin(state, {
-        type: 'login_failed',
-        memberId: matched.id,
-        actorName: matched.name,
-        detail: `${matched.name} tried to log in while blocked`
-      });
+      recordLogin(state, { type: 'login_failed', memberId: matched.id, actorName: matched.name, detail: `${matched.name} tried to log in while blocked` });
       saveState(state);
       errEl.textContent = 'Account blocked. Contact mess manager.';
       errEl.classList.remove('hidden');
@@ -151,12 +141,7 @@
     errEl.classList.add('hidden');
     setMemberSession(matched);
     currentSession = getMemberSession();
-    recordLogin(state, {
-      type: 'login',
-      memberId: matched.id,
-      actorName: matched.name,
-      detail: 'Logged in to member page'
-    });
+    recordLogin(state, { type: 'login', memberId: matched.id, actorName: matched.name, detail: 'Logged in to member page' });
     saveState(state);
     memberPassInput.value = '';
     syncAuthView();
@@ -166,12 +151,7 @@
   function doLogout() {
     if (currentSession) {
       const actor = getActor();
-      recordLogin(state, {
-        type: 'logout',
-        memberId: actor.id,
-        actorName: actor.name,
-        detail: 'Logged out'
-      });
+      recordLogin(state, { type: 'logout', memberId: actor.id, actorName: actor.name, detail: 'Logged out' });
       saveState(state);
     }
     setMemberSession(null);
@@ -213,35 +193,8 @@
     if (e.key === 'Escape' && !modalBackdrop.classList.contains('hidden')) closeModal();
   });
 
-  /* ---------------- Stock Link Helpers ---------------- */
-  function applyStockLinks(links, bazarId, date, memberName) {
-    if (!Array.isArray(links)) return;
-    links.forEach((lk) => {
-      const qty = round2(Number(lk.qty) || 0);
-      if (qty <= 0) return;
-      const item = getStockItem(state, lk.itemId);
-      if (!item) return;
-      item.qty = round2((Number(item.qty) || 0) + qty);
-      if (item.qty > (item.maxCap || 0)) item.maxCap = Math.ceil(item.qty);
-      state.stockLogs.unshift({ id: uid('sl'), date, itemId: item.id, type: 'buy', qty, bazarId, note: `Purchased by ${memberName}` });
-    });
-  }
-
-  function reverseStockLinks(bazar) {
-    if (!bazar) return;
-    if (Array.isArray(bazar.stockLinks)) {
-      bazar.stockLinks.forEach((lk) => {
-        const item = getStockItem(state, lk.itemId);
-        if (!item) return;
-        item.qty = Math.max(0, round2((Number(item.qty) || 0) - (Number(lk.qty) || 0)));
-      });
-    }
-    state.stockLogs = state.stockLogs.filter((l) => l.bazarId !== bazar.id);
-  }
-
   /* ---------------- Modals ---------------- */
-  function openBazarModal(opts = {}) {
-    const { editId = null, prefocusItemId = null } = opts;
+  function openBazarModal(editId = null) {
     const md = getMonthData(state, ui.monthKey);
     const existing = editId ? md.bazars.find((b) => b.id === editId) : null;
     const members = getActiveMembers(state);
@@ -249,12 +202,6 @@
 
     const defaultDate = existing ? existing.date : clampDateToMonth(ui.selectedDate, ui.monthKey);
     const defaultMember = existing ? existing.memberId : (getActor().id || members[0].id);
-    const existingMap = {};
-    if (existing && Array.isArray(existing.stockLinks)) {
-      existing.stockLinks.forEach((l) => { existingMap[l.itemId] = l.qty; });
-    }
-    const preItem = prefocusItemId ? getStockItem(state, prefocusItemId) : null;
-    const defaultNote = existing ? existing.items : (preItem ? `${shortStockName(preItem.name)} purchase` : '');
 
     openModal(`
       <div class="modal-head">
@@ -281,23 +228,9 @@
           </div>
           <div class="field">
             <label for="bzItems">Description</label>
-            <input type="text" id="bzItems" placeholder="Mach, sobji, chal..." value="${esc(defaultNote)}" />
+            <input type="text" id="bzItems" placeholder="Bazar details" value="${existing ? esc(existing.items) : ''}" />
           </div>
         </div>
-
-        <div class="stock-link-panel">
-          <div class="stock-link-title">Chal / Dal / Tel quantity (optional)</div>
-          <div class="stock-link-sub">Price stays inside the Amount above. Quantity updates stock only.</div>
-          <div class="stock-link-grid">
-            ${state.stockItems.map((it) => `
-              <div class="field">
-                <label for="stlink_${esc(it.id)}">${esc(shortStockName(it.name))} (${esc(it.unit)})</label>
-                <input type="number" step="any" min="0" placeholder="0" id="stlink_${esc(it.id)}" data-stock-input="${esc(it.id)}" value="${existingMap[it.id] ? esc(existingMap[it.id]) : ''}" />
-              </div>
-            `).join('')}
-          </div>
-        </div>
-
         <div class="modal-foot">
           <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
           <button type="submit" class="btn btn-primary">${existing ? 'Update' : 'Save Bazar'}</button>
@@ -305,58 +238,30 @@
       </form>
     `);
 
-    if (prefocusItemId) {
-      setTimeout(() => {
-        const inp = document.getElementById(`stlink_${prefocusItemId}`);
-        if (inp) inp.focus();
-      }, 50);
-    }
-
     modalCard.querySelector('[data-close-modal]').onclick = closeModal;
     modalCard.querySelector('#bazarForm').onsubmit = (e) => {
       e.preventDefault();
       const date = document.getElementById('bzDate').value;
       const memberId = document.getElementById('bzMember').value;
       const amount = round2(Number(document.getElementById('bzAmount').value));
-      const rawItems = document.getElementById('bzItems').value.trim();
+      const items = document.getElementById('bzItems').value.trim() || 'Daily bazar';
       if (!date || !(amount > 0)) { toast('Enter valid date and amount'); return; }
-
-      const targetMonth = date.slice(0, 7);
-      const stockLinks = [];
-      modalCard.querySelectorAll('[data-stock-input]').forEach((inp) => {
-        const q = round2(Number(inp.value) || 0);
-        if (q > 0) stockLinks.push({ itemId: inp.dataset.stockInput, qty: q });
-      });
 
       const oldAmount = existing ? existing.amount : null;
       const oldItems = existing ? existing.items : null;
       if (existing) {
-        reverseStockLinks(existing);
         const oldMd = getMonthData(state, existing.date.slice(0, 7));
         oldMd.bazars = oldMd.bazars.filter((b) => b.id !== existing.id);
       }
 
-      const itemsLabel = rawItems || (stockLinks.length
-        ? stockLinks.map((l) => `${shortStockName(getStockItem(state, l.itemId)?.name)} ${fmtQty(l.qty)}${getStockItem(state, l.itemId)?.unit}`).join(', ')
-        : 'Daily bazar');
-
-      const newEntry = { id: existing ? existing.id : uid('bz'), date, memberId, amount, items: itemsLabel, stockLinks };
+      const targetMonth = date.slice(0, 7);
       const targetMd = getMonthData(state, targetMonth);
-      targetMd.bazars.unshift(newEntry);
+      targetMd.bazars.unshift({ id: existing ? existing.id : uid('bz'), date, memberId, amount, items });
       targetMd.bazars.sort((a, b) => (a.date < b.date ? 1 : -1));
 
       const buyerName = getMember(state, memberId).name;
-      applyStockLinks(stockLinks, newEntry.id, date, buyerName);
-
-      const stockNote = stockLinks.length
-        ? ` (${stockLinks.map((l) => `${shortStockName(getStockItem(state, l.itemId)?.name)} +${fmtQty(l.qty)}${getStockItem(state, l.itemId)?.unit}`).join(', ')})`
-        : '';
-
-      if (existing) {
-        logEdit('bazar', 'edit', `Bazar edit (${buyerName}, ${formatShortDate(date)}): "${oldItems}" ${fmtMoney(oldAmount)} -> "${itemsLabel}" ${fmtMoney(amount)}${stockNote}`);
-      } else {
-        logEdit('bazar', 'add', `Bazar add (${buyerName}, ${formatShortDate(date)}): ${fmtMoney(amount)} - "${itemsLabel}"${stockNote}`);
-      }
+      if (existing) logEdit('bazar', 'edit', `Bazar edit (${buyerName}, ${formatShortDate(date)}): "${oldItems}" ${fmtMoney(oldAmount)} -> "${items}" ${fmtMoney(amount)}`);
+      else logEdit('bazar', 'add', `Bazar add (${buyerName}, ${formatShortDate(date)}): ${fmtMoney(amount)} - "${items}"`);
 
       ui.monthKey = targetMonth;
       saveState(state);
@@ -442,185 +347,50 @@
     };
   }
 
-  function openUseStockModal(itemId) {
-    const item = getStockItem(state, itemId);
-    if (!item) return;
-
-    openModal(`
-      <div class="modal-head">
-        <h3>Use ${esc(shortStockName(item.name))}</h3>
-        <button class="modal-close" type="button" data-close-modal>&times;</button>
-      </div>
-      <form id="useStockForm" class="form-grid">
-        <div class="form-row-2">
-          <div class="field">
-            <label for="usQty">Used (${esc(item.unit)}) — Available: ${fmtQty(item.qty)}</label>
-            <input type="number" id="usQty" step="any" min="0.01" placeholder="0" required />
-          </div>
-          <div class="field">
-            <label for="usDate">Date</label>
-            <input type="date" id="usDate" value="${esc(clampDateToMonth(ui.selectedDate, ui.monthKey))}" required />
-          </div>
-        </div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          ${[0.25, 0.5, 1, 2].map((q) => `<button type="button" class="btn btn-xs btn-outline" data-quick-use="${q}">-${q} ${esc(item.unit)}</button>`).join('')}
-        </div>
-        <div class="modal-foot">
-          <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
-          <button type="submit" class="btn btn-primary">Deduct</button>
-        </div>
-      </form>
-    `);
-
-    modalCard.querySelector('[data-close-modal]').onclick = closeModal;
-    modalCard.querySelectorAll('[data-quick-use]').forEach((btn) => {
-      btn.onclick = () => { document.getElementById('usQty').value = btn.dataset.quickUse; };
-    });
-    modalCard.querySelector('#useStockForm').onsubmit = (e) => {
-      e.preventDefault();
-      const qty = round2(Number(document.getElementById('usQty').value));
-      const date = document.getElementById('usDate').value;
-      if (!(qty > 0)) return;
-      const prevQty = item.qty;
-      item.qty = Math.max(0, round2((Number(item.qty) || 0) - qty));
-      state.stockLogs.unshift({ id: uid('sl'), date, itemId: item.id, type: 'use', qty, note: 'Used' });
-      logEdit('stock', 'edit', `${shortStockName(item.name)} used: -${fmtQty(qty)} ${item.unit} (${fmtQty(prevQty)} -> ${fmtQty(item.qty)} ${item.unit})`);
-      saveState(state);
-      closeModal();
-      render();
-      toast(item.qty <= item.threshold ? `Low stock: ${shortStockName(item.name)} (${fmtQty(item.qty)} ${item.unit})` : 'Stock updated');
-    };
-  }
-
-  function openEditStockModal(itemId = null) {
-    const existing = itemId ? getStockItem(state, itemId) : null;
-    openModal(`
-      <div class="modal-head">
-        <h3>${existing ? `Edit ${esc(shortStockName(existing.name))}` : 'Add Stock Item'}</h3>
-        <button class="modal-close" type="button" data-close-modal>&times;</button>
-      </div>
-      <form id="stockEditForm" class="form-grid">
-        <div class="form-row-2">
-          <div class="field">
-            <label for="stName">Item Name</label>
-            <input type="text" id="stName" value="${existing ? esc(shortStockName(existing.name)) : ''}" placeholder="e.g. Peyaj" required />
-          </div>
-          <div class="field">
-            <label for="stUnit">Unit</label>
-            <input type="text" id="stUnit" value="${existing ? esc(existing.unit) : 'kg'}" required />
-          </div>
-        </div>
-        <div class="form-row-2">
-          <div class="field">
-            <label for="stQty">Current Stock</label>
-            <input type="number" id="stQty" step="any" min="0" value="${existing ? esc(existing.qty) : '0'}" required />
-          </div>
-          <div class="field">
-            <label for="stTh">Low Alert Limit</label>
-            <input type="number" id="stTh" step="any" min="0" value="${existing ? esc(existing.threshold) : '1'}" required />
-          </div>
-        </div>
-        <div class="modal-foot">
-          ${existing && !existing.core ? `<button type="button" class="btn btn-danger-outline" id="delStockBtn" style="margin-right:auto;">Delete</button>` : ''}
-          <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
-          <button type="submit" class="btn btn-primary">Save</button>
-        </div>
-      </form>
-    `);
-
-    modalCard.querySelector('[data-close-modal]').onclick = closeModal;
-    const delBtn = modalCard.querySelector('#delStockBtn');
-    if (delBtn) {
-      delBtn.onclick = () => {
-        if (!confirm(`Delete ${shortStockName(existing.name)}?`)) return;
-        state.stockItems = state.stockItems.filter((s) => s.id !== existing.id);
-        state.stockLogs = state.stockLogs.filter((l) => l.itemId !== existing.id);
-        logEdit('stock', 'delete', `Stock item deleted: ${shortStockName(existing.name)}`);
-        saveState(state);
-        closeModal();
-        render();
-        toast('Item deleted');
-      };
-    }
-
-    modalCard.querySelector('#stockEditForm').onsubmit = (e) => {
-      e.preventDefault();
-      const name = document.getElementById('stName').value.trim();
-      const unit = document.getElementById('stUnit').value.trim() || 'kg';
-      const qty = Math.max(0, round2(Number(document.getElementById('stQty').value) || 0));
-      const threshold = Math.max(0, round2(Number(document.getElementById('stTh').value) || 0));
-      if (!name) return;
-
-      if (existing) {
-        const oldQty = existing.qty;
-        existing.name = name; existing.unit = unit; existing.qty = qty; existing.threshold = threshold;
-        if (qty > (existing.maxCap || 0)) existing.maxCap = Math.ceil(qty);
-        logEdit('stock', 'edit', `Stock adjust: ${name} (${fmtQty(oldQty)} -> ${fmtQty(qty)} ${unit})`);
-      } else {
-        state.stockItems.push({ id: uid('st'), name, emoji: '', qty, unit, threshold, maxCap: Math.max(qty, threshold * 2, 5), core: false });
-        logEdit('stock', 'add', `Stock item added: ${name} (${fmtQty(qty)} ${unit})`);
-      }
-      saveState(state);
-      closeModal();
-      render();
-      toast('Stock saved');
-    };
-  }
-
-  /* ---------------- Meal Mutations ---------------- */
+  /* ---------------- Meal Mutations (Whole Meals Only) ---------------- */
   function setMealSlot(dateStr, memberId, slot, val) {
     const md = getMonthData(state, dateStr.slice(0, 7));
     if (!md.meals[dateStr]) md.meals[dateStr] = {};
     if (!md.meals[dateStr][memberId]) md.meals[dateStr][memberId] = { sokal: 0, dupur: 0, raat: 0 };
-    const oldVal = Number(md.meals[dateStr][memberId][slot]) || 0;
-    const newVal = Math.max(0, round2(val));
+    const oldVal = toWhole(md.meals[dateStr][memberId][slot]);
+    const newVal = toWhole(val);
     md.meals[dateStr][memberId][slot] = newVal;
     return { oldVal, newVal };
   }
 
   function stepMeal(dateStr, memberId, slot, delta) {
     const md = getMonthData(state, dateStr.slice(0, 7));
-    const cur = Number(md.meals[dateStr]?.[memberId]?.[slot]) || 0;
+    const cur = toWhole(md.meals[dateStr]?.[memberId]?.[slot]);
     const { oldVal, newVal } = setMealSlot(dateStr, memberId, slot, cur + delta);
     if (oldVal !== newVal) {
       const mName = getMember(state, memberId).name;
       const slotLabel = slot[0].toUpperCase() + slot.slice(1);
-      logEdit('meal', 'edit', `${mName} ${slotLabel} meal (${formatShortDate(dateStr)}): ${fmtQty(oldVal)} -> ${fmtQty(newVal)}`);
+      logEdit('meal', 'edit', `${mName} ${slotLabel} meal (${formatShortDate(dateStr)}): ${oldVal} -> ${newVal}`);
     }
     saveState(state);
     render();
   }
 
   function bulkSetMealSlot(dateStr, slot, val) {
-    getActiveMembers(state).forEach((m) => setMealSlot(dateStr, m.id, slot, val));
-    logEdit('meal', 'edit', `All members ${slot} meal (${formatShortDate(dateStr)}) set to ${val}`);
+    const v = toWhole(val);
+    getActiveMembers(state).forEach((m) => setMealSlot(dateStr, m.id, slot, v));
+    logEdit('meal', 'edit', `All members ${slot} meal (${formatShortDate(dateStr)}) set to ${v}`);
     saveState(state);
     render();
-    toast(`All ${slot} = ${val}`);
+    toast(`All ${slot} = ${v}`);
   }
 
   /* ---------------- Notices ---------------- */
   function getNotices(summary) {
     const list = [];
-    state.stockItems.forEach((it) => {
-      if (getStockStatus(it) === 'low') {
-        list.push({
-          type: 'danger',
-          text: `<strong>${esc(shortStockName(it.name))}</strong> stock low (${fmtQty(it.qty)} ${esc(it.unit)} remaining)`,
-          action: 'restock',
-          itemId: it.id,
-          label: 'Restock'
-        });
-      }
-    });
     if (ui.monthKey === getCurrentMonthKey() && summary.totalMeals > 0) {
       const remindDays = Number(state.settings?.bazarReminderDays) || 3;
       if (!summary.lastBazarDate) {
-        list.push({ type: 'amber', text: 'No bazar recorded this month yet.', action: 'addBazar', label: 'Add Bazar' });
+        list.push({ type: 'amber', text: 'No bazar recorded this month yet.', label: 'Add Bazar' });
       } else {
         const diffDays = Math.floor((new Date(getTodayStr()) - new Date(summary.lastBazarDate)) / 86400000);
         if (diffDays >= remindDays) {
-          list.push({ type: 'amber', text: `Last bazar was <strong>${diffDays} days ago</strong> (${formatShortDate(summary.lastBazarDate)}).`, action: 'addBazar', label: 'Add Bazar' });
+          list.push({ type: 'amber', text: `Last bazar was <strong>${diffDays} days ago</strong> (${formatShortDate(summary.lastBazarDate)}).`, label: 'Add Bazar' });
         }
       }
     }
@@ -630,18 +400,6 @@
   /* ---------------- Header ---------------- */
   function updateHeader() {
     const summary = computeMonthSummary(state, ui.monthKey);
-    const lowCount = state.stockItems.filter((i) => getStockStatus(i) === 'low').length;
-    const badge = document.getElementById('sidebarStockBadge');
-    const dot = document.getElementById('mobileStockDot');
-    if (lowCount > 0) {
-      badge.textContent = String(lowCount);
-      badge.classList.remove('hidden');
-      dot.classList.remove('hidden');
-    } else {
-      badge.classList.add('hidden');
-      dot.classList.add('hidden');
-    }
-
     const actor = getActor();
     const mObj = state.members.find((x) => x.id === actor.id);
     const userRow = document.getElementById('sidebarUserRow');
@@ -668,15 +426,13 @@
   /* ---------------- Views ---------------- */
   function renderHisab(summary) {
     const notices = getNotices(summary);
-    const coreStocks = state.stockItems.slice(0, 6);
-
     return `
       ${notices.length ? `
         <div class="notice-list no-print">
           ${notices.map((n) => `
-            <div class="notice ${n.type === 'danger' ? 'notice-danger' : 'notice-amber'}">
+            <div class="notice notice-amber">
               <div class="notice-text">${n.text}</div>
-              <button class="btn btn-xs ${n.type === 'danger' ? 'btn-danger-outline' : 'btn-outline'}" data-notice-action="${n.action}" data-notice-item="${esc(n.itemId || '')}">${n.label}</button>
+              <button class="btn btn-xs btn-outline" id="noticeAddBazarBtn">${n.label}</button>
             </div>
           `).join('')}
         </div>
@@ -695,7 +451,7 @@
         </div>
         <div class="kpi">
           <div class="kpi-label">Total Meals</div>
-          <div class="kpi-value">${fmtQty(summary.totalMeals)}</div>
+          <div class="kpi-value">${fmtMeal(summary.totalMeals)}</div>
           <div class="kpi-meta">${getActiveMembers(state).length} members</div>
         </div>
         <div class="kpi">
@@ -740,7 +496,7 @@
                       <span>${esc(r.member.name)}</span>
                     </div>
                   </td>
-                  <td class="num">${fmtQty(r.meals)}</td>
+                  <td class="num">${fmtMeal(r.meals)}</td>
                   <td class="num">${fmtMoney(r.bazar)}</td>
                   <td class="num">${r.deposit > 0 ? fmtMoney(r.deposit) : '—'}</td>
                   <td class="num">${fmtMoney(r.mealCost)}</td>
@@ -761,7 +517,7 @@
               <tfoot>
                 <tr>
                   <td>Total</td>
-                  <td class="num">${fmtQty(summary.totalMeals)}</td>
+                  <td class="num">${fmtMeal(summary.totalMeals)}</td>
                   <td class="num">${fmtMoney(summary.totalBazar)}</td>
                   <td class="num">${summary.totalDeposits > 0 ? fmtMoney(summary.totalDeposits) : '—'}</td>
                   <td class="num">${fmtMoney(summary.totalBazar)}</td>
@@ -773,27 +529,6 @@
           </table>
         </div>
       </section>
-
-      <section>
-        <div class="stock-strip">
-          ${coreStocks.map((it) => {
-            const isLow = getStockStatus(it) === 'low';
-            return `
-              <div class="stock-tile ${isLow ? 'is-low' : ''}">
-                <div class="stock-tile-head">
-                  <span class="stock-tile-name">${esc(shortStockName(it.name))}</span>
-                  ${isLow ? '<span class="badge badge-due">Low</span>' : ''}
-                </div>
-                <div class="stock-tile-qty num">${fmtQty(it.qty)} <span>${esc(it.unit)}</span></div>
-                <div class="stock-tile-foot">
-                  <span>Min ${fmtQty(it.threshold)} ${esc(it.unit)}</span>
-                  <button class="link-btn no-print" data-restock-item="${esc(it.id)}">Restock</button>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </section>
     `;
   }
 
@@ -802,10 +537,10 @@
     const md = getMonthData(state, ui.monthKey);
     const members = getActiveMembers(state);
     const dayObj = md.meals[ui.selectedDate] || {};
-    const daySum = round2(members.reduce((acc, m) => {
+    const daySum = members.reduce((acc, m) => {
       const s = dayObj[m.id] || {};
-      return acc + (Number(s.sokal) || 0) + (Number(s.dupur) || 0) + (Number(s.raat) || 0);
-    }, 0));
+      return acc + toWhole(s.sokal) + toWhole(s.dupur) + toWhole(s.raat);
+    }, 0);
 
     return `
       <div class="toolbar">
@@ -814,7 +549,7 @@
           <button class="seg-btn ${ui.mealView === 'matrix' ? 'active' : ''}" data-meal-view="matrix">Month Grid</button>
         </div>
         <div style="font-size:0.8rem; color:var(--text-secondary);" class="num">
-          Meal Rate: <strong>${fmtRate(summary.mealRate)}</strong> &nbsp;|&nbsp; Month Total: <strong>${fmtQty(summary.totalMeals)}</strong>
+          Meal Rate: <strong>${fmtRate(summary.mealRate)}</strong> &nbsp;|&nbsp; Month Total: <strong>${fmtMeal(summary.totalMeals)}</strong>
         </div>
       </div>
 
@@ -848,9 +583,9 @@
                 </tr>
               </thead>
               <tbody>
-                ${members.map((m) => {
+                ${members.length ? members.map((m) => {
                   const s = dayObj[m.id] || { sokal: 0, dupur: 0, raat: 0 };
-                  const tot = round2((Number(s.sokal) || 0) + (Number(s.dupur) || 0) + (Number(s.raat) || 0));
+                  const tot = toWhole(s.sokal) + toWhole(s.dupur) + toWhole(s.raat);
                   const mTot = summary.rows.find((r) => r.member.id === m.id)?.meals || 0;
                   return `
                     <tr>
@@ -861,30 +596,32 @@
                         </div>
                       </td>
                       ${['sokal', 'dupur', 'raat'].map((sl) => {
-                        const v = Number(s[sl]) || 0;
+                        const v = toWhole(s[sl]);
                         return `
                           <td class="num">
                             <div class="stepper">
-                              <button type="button" class="step-btn" data-step-member="${esc(m.id)}" data-step-slot="${sl}" data-step-delta="-0.5">&minus;</button>
-                              <span class="step-val ${v === 0 ? 'zero' : ''}">${fmtQty(v)}</span>
-                              <button type="button" class="step-btn" data-step-member="${esc(m.id)}" data-step-slot="${sl}" data-step-delta="0.5">+</button>
+                              <button type="button" class="step-btn" data-step-member="${esc(m.id)}" data-step-slot="${sl}" data-step-delta="-1">&minus;</button>
+                              <span class="step-val ${v === 0 ? 'zero' : ''}">${v}</span>
+                              <button type="button" class="step-btn" data-step-member="${esc(m.id)}" data-step-slot="${sl}" data-step-delta="1">+</button>
                             </div>
                           </td>
                         `;
                       }).join('')}
-                      <td class="num"><strong>${fmtQty(tot)}</strong></td>
-                      <td class="num text-muted">${fmtQty(mTot)}</td>
+                      <td class="num"><strong>${tot}</strong></td>
+                      <td class="num text-muted">${fmtMeal(mTot)}</td>
                     </tr>
                   `;
-                }).join('')}
+                }).join('') : `<tr><td colspan="6" class="empty-row">No members yet.</td></tr>`}
               </tbody>
-              <tfoot>
-                <tr>
-                  <td colspan="4">Day Total (${esc(formatShortDate(ui.selectedDate))})</td>
-                  <td class="num">${fmtQty(daySum)}</td>
-                  <td class="num">${fmtQty(summary.totalMeals)}</td>
-                </tr>
-              </tfoot>
+              ${members.length ? `
+                <tfoot>
+                  <tr>
+                    <td colspan="4">Day Total (${esc(formatShortDate(ui.selectedDate))})</td>
+                    <td class="num">${daySum}</td>
+                    <td class="num">${fmtMeal(summary.totalMeals)}</td>
+                  </tr>
+                </tfoot>
+              ` : ''}
             </table>
           </div>
         </section>
@@ -906,26 +643,26 @@
               <tbody>
                 ${Array.from({ length: daysInMonth(ui.monthKey) }, (_, i) => `${ui.monthKey}-${pad2(i + 1)}`).map((ds) => {
                   const rowObj = md.meals[ds] || {};
-                  const rTot = round2(members.reduce((acc, m) => {
+                  const rTot = members.reduce((acc, m) => {
                     const s = rowObj[m.id] || {};
-                    return acc + (Number(s.sokal) || 0) + (Number(s.dupur) || 0) + (Number(s.raat) || 0);
-                  }, 0));
+                    return acc + toWhole(s.sokal) + toWhole(s.dupur) + toWhole(s.raat);
+                  }, 0);
                   return `
                     <tr>
                       <td class="sticky-col"><button class="link-btn" data-jump-date="${ds}">${formatShortDate(ds)}</button></td>
                       ${members.map((m) => {
                         const s = rowObj[m.id] || {};
-                        const v = round2((Number(s.sokal) || 0) + (Number(s.dupur) || 0) + (Number(s.raat) || 0));
-                        return `<td class="${v === 0 ? 'text-muted' : ''}">${v > 0 ? fmtQty(v) : '—'}</td>`;
+                        const v = toWhole(s.sokal) + toWhole(s.dupur) + toWhole(s.raat);
+                        return `<td class="${v === 0 ? 'text-muted' : ''}">${v > 0 ? v : '—'}</td>`;
                       }).join('')}
-                      <td><strong>${rTot > 0 ? fmtQty(rTot) : '—'}</strong></td>
+                      <td><strong>${rTot > 0 ? rTot : '—'}</strong></td>
                     </tr>
                   `;
                 }).join('')}
                 <tr class="total-row">
                   <td class="sticky-col">Total</td>
-                  ${members.map((m) => `<td>${fmtQty(summary.rows.find((r) => r.member.id === m.id)?.meals || 0)}</td>`).join('')}
-                  <td>${fmtQty(summary.totalMeals)}</td>
+                  ${members.map((m) => `<td>${fmtMeal(summary.rows.find((r) => r.member.id === m.id)?.meals || 0)}</td>`).join('')}
+                  <td>${fmtMeal(summary.totalMeals)}</td>
                 </tr>
               </tbody>
             </table>
@@ -938,31 +675,21 @@
   function renderBazar(summary) {
     const md = getMonthData(state, ui.monthKey);
     const items = [];
-    md.bazars.forEach((b) => items.push({ kind: 'bazar', date: b.date, hasStock: Array.isArray(b.stockLinks) && b.stockLinks.length > 0, data: b }));
-    md.deposits.forEach((d) => items.push({ kind: 'deposit', date: d.date, hasStock: false, data: d }));
+    md.bazars.forEach((b) => items.push({ kind: 'bazar', date: b.date, data: b }));
+    md.deposits.forEach((d) => items.push({ kind: 'deposit', date: d.date, data: d }));
     items.sort((a, b) => (a.date < b.date ? 1 : -1));
 
     const filtered = items.filter((it) => {
       if (ui.bazarFilter === 'bazar') return it.kind === 'bazar';
-      if (ui.bazarFilter === 'staple') return it.kind === 'bazar' && it.hasStock;
       if (ui.bazarFilter === 'deposit') return it.kind === 'deposit';
       return true;
     });
 
     return `
       <section class="kpi-row" style="grid-template-columns: repeat(3, 1fr);">
-        <div class="kpi">
-          <div class="kpi-label">Total Bazar</div>
-          <div class="kpi-value">${fmtMoney(summary.totalBazar)}</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Total Joma</div>
-          <div class="kpi-value">${fmtMoney(summary.totalDeposits)}</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Meal Rate</div>
-          <div class="kpi-value primary">${fmtRate(summary.mealRate)}</div>
-        </div>
+        <div class="kpi"><div class="kpi-label">Total Bazar</div><div class="kpi-value">${fmtMoney(summary.totalBazar)}</div></div>
+        <div class="kpi"><div class="kpi-label">Total Joma</div><div class="kpi-value">${fmtMoney(summary.totalDeposits)}</div></div>
+        <div class="kpi"><div class="kpi-label">Meal Rate</div><div class="kpi-value primary">${fmtRate(summary.mealRate)}</div></div>
       </section>
 
       <section class="card">
@@ -970,7 +697,6 @@
           <div class="filter-bar">
             <button class="chip ${ui.bazarFilter === 'all' ? 'active' : ''}" data-bz-filter="all">All (${items.length})</button>
             <button class="chip ${ui.bazarFilter === 'bazar' ? 'active' : ''}" data-bz-filter="bazar">Bazar</button>
-            <button class="chip ${ui.bazarFilter === 'staple' ? 'active' : ''}" data-bz-filter="staple">Chal / Dal / Tel</button>
             <button class="chip ${ui.bazarFilter === 'deposit' ? 'active' : ''}" data-bz-filter="deposit">Joma</button>
           </div>
           <div style="display:flex; gap:6px;">
@@ -996,16 +722,12 @@
                 const m = getMember(state, it.data.memberId);
                 if (it.kind === 'bazar') {
                   const b = it.data;
-                  const stockNote = (b.stockLinks || []).map((lk) => {
-                    const st = getStockItem(state, lk.itemId);
-                    return st ? `${shortStockName(st.name)} +${fmtQty(lk.qty)}${st.unit}` : '';
-                  }).filter(Boolean).join(', ');
                   return `
                     <tr>
                       <td class="text-muted">${esc(formatShortDate(b.date))}</td>
                       <td><strong>${esc(m.name)}</strong></td>
-                      <td><span class="badge ${it.hasStock ? 'badge-plus' : 'badge-neutral'}">${it.hasStock ? 'Bazar + Stock' : 'Bazar'}</span></td>
-                      <td>${esc(b.items)}${stockNote ? ` <span class="text-muted">(${esc(stockNote)})</span>` : ''}</td>
+                      <td><span class="badge badge-neutral">Bazar</span></td>
+                      <td>${esc(b.items)}</td>
                       <td class="num"><strong>${fmtMoney(b.amount)}</strong></td>
                       <td class="num">
                         <button class="btn btn-xs btn-ghost" data-edit-bazar="${esc(b.id)}">Edit</button>
@@ -1036,47 +758,15 @@
     `;
   }
 
-  function renderStock() {
-    return `
-      <div class="toolbar">
-        <span style="font-size:0.82rem; color:var(--text-secondary);">Purchase prices are counted inside Bazar. Only stock levels are tracked here.</span>
-        <button class="btn btn-xs btn-outline" id="addStockItemBtn">+ Add Item</button>
-      </div>
-
-      <section class="stock-grid-full">
-        ${state.stockItems.map((it) => {
-          const isLow = getStockStatus(it) === 'low';
-          return `
-            <div class="stock-tile ${isLow ? 'is-low' : ''}">
-              <div class="stock-tile-head">
-                <span class="stock-tile-name">${esc(shortStockName(it.name))}</span>
-                <span class="badge ${isLow ? 'badge-due' : 'badge-plus'}">${isLow ? 'Low Stock' : 'In Stock'}</span>
-              </div>
-              <div class="stock-tile-qty num">${fmtQty(it.qty)} <span>${esc(it.unit)}</span></div>
-              <div class="stock-tile-foot">
-                <span>Alert limit: ${fmtQty(it.threshold)} ${esc(it.unit)}</span>
-              </div>
-              <div style="display:flex; gap:6px; margin-top:6px;">
-                <button class="btn btn-xs btn-primary" data-restock-item="${esc(it.id)}" style="flex:1;">+ Restock</button>
-                <button class="btn btn-xs btn-outline" data-use-item="${esc(it.id)}" style="flex:1;">Use</button>
-                <button class="btn btn-xs btn-ghost" data-edit-item="${esc(it.id)}">Edit</button>
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </section>
-    `;
-  }
-
   function buildShareText(summary) {
     const lines = [
       `${state.messName || 'KHABAR MEAL'} — ${formatMonthLabel(summary.monthKey)}`,
-      `Meal Rate: ${fmtRate(summary.mealRate)} | Total Bazar: ${fmtMoney(summary.totalBazar)} | Total Meals: ${fmtQty(summary.totalMeals)}`,
+      `Meal Rate: ${fmtRate(summary.mealRate)} | Total Bazar: ${fmtMoney(summary.totalBazar)} | Total Meals: ${fmtMeal(summary.totalMeals)}`,
       `--------------------------------`
     ];
     summary.rows.forEach((r) => {
       const st = r.status === 'due' ? `Vora Lagbe ${fmtMoney(r.balance)}` : r.status === 'plus' ? `Pabe ${fmtMoney(r.balance)}` : 'Settled';
-      lines.push(`${r.member.name}: ${fmtQty(r.meals)}m | Paid ${fmtMoney(r.paid)} | Cost ${fmtMoney(r.mealCost)} | ${st}`);
+      lines.push(`${r.member.name}: ${fmtMeal(r.meals)} meals | Paid ${fmtMoney(r.paid)} | Cost ${fmtMoney(r.mealCost)} | ${st}`);
     });
     return lines.join('\n');
   }
@@ -1088,17 +778,12 @@
     if (ui.tab === 'hisab') main.innerHTML = renderHisab(summary);
     else if (ui.tab === 'meals') main.innerHTML = renderMeals(summary);
     else if (ui.tab === 'bazar') main.innerHTML = renderBazar(summary);
-    else if (ui.tab === 'stock') main.innerHTML = renderStock();
     bindEvents(summary);
   }
 
   function bindEvents(summary) {
-    document.querySelectorAll('[data-notice-action]').forEach((b) => {
-      b.onclick = () => {
-        if (b.dataset.noticeAction === 'restock') openBazarModal({ prefocusItemId: b.dataset.noticeItem });
-        else openBazarModal();
-      };
-    });
+    const noticeBz = document.getElementById('noticeAddBazarBtn');
+    if (noticeBz) noticeBz.onclick = () => openBazarModal();
 
     const topBz = document.getElementById('topAddBazarBtn');
     if (topBz) topBz.onclick = () => openBazarModal();
@@ -1125,18 +810,6 @@
       downloadFile(`khabar-meal-${summary.monthKey}.csv`, [header.join(','), ...rows].join('\n'), 'text/csv');
       toast('CSV exported');
     };
-
-    document.querySelectorAll('[data-restock-item]').forEach((b) => {
-      b.onclick = () => openBazarModal({ prefocusItemId: b.dataset.restockItem });
-    });
-    document.querySelectorAll('[data-use-item]').forEach((b) => {
-      b.onclick = () => openUseStockModal(b.dataset.useItem);
-    });
-    document.querySelectorAll('[data-edit-item]').forEach((b) => {
-      b.onclick = () => openEditStockModal(b.dataset.editItem);
-    });
-    const addStock = document.getElementById('addStockItemBtn');
-    if (addStock) addStock.onclick = () => openEditStockModal();
 
     document.querySelectorAll('[data-meal-view]').forEach((b) => { b.onclick = () => { ui.mealView = b.dataset.mealView; render(); }; });
     const mealDateInput = document.getElementById('mealDateInput');
@@ -1177,13 +850,12 @@
     const dpAdd = document.getElementById('bzAddDepositBtn');
     if (dpAdd) dpAdd.onclick = () => openDepositModal();
 
-    document.querySelectorAll('[data-edit-bazar]').forEach((b) => { b.onclick = () => openBazarModal({ editId: b.dataset.editBazar }); });
+    document.querySelectorAll('[data-edit-bazar]').forEach((b) => { b.onclick = () => openBazarModal(b.dataset.editBazar); });
     document.querySelectorAll('[data-del-bazar]').forEach((b) => {
       b.onclick = () => {
         const md = getMonthData(state, ui.monthKey);
         const bz = md.bazars.find((x) => x.id === b.dataset.delBazar);
         if (!bz || !confirm(`Delete "${bz.items}" (${fmtMoney(bz.amount)})?`)) return;
-        reverseStockLinks(bz);
         md.bazars = md.bazars.filter((x) => x.id !== bz.id);
         logEdit('bazar', 'delete', `Bazar deleted (${formatShortDate(bz.date)}): "${bz.items}" (${fmtMoney(bz.amount)})`);
         saveState(state);
